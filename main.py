@@ -74,7 +74,11 @@ def start_game():
         print("Starting game in multiplayer mode...")
         # Initialize multiplayer game
         multiplayer.multiplayer_game(pygame, screen, size, sys)
-        
+
+    if game_mode in ("single", "multi"):
+        # Back on the menu after a game: restart the menu music
+        pygame.mixer.music.load('assets/background_sound.mp3')
+        pygame.mixer.music.play(-1)
     else:
         print("No game mode selected")
         # Restart the background music if no game mode is selected
@@ -84,14 +88,13 @@ def start_game():
         screen.blit(no_game_mode, (0, 0))  # Display the no game mode image
         pygame.display.flip()  # Update the display to show the image
         time.sleep(2)
-        current_screen = "start"
 
         
 # Main loop
 running = True
 while running:
     for event in pygame.event.get():
-        if event.type == pygame.QUIT:
+        if single_player.should_quit(event):  # window closed or Esc
             running = False
         if event.type == pygame.MOUSEBUTTONDOWN:
             # Play the click sound effect whenever a click event is detected

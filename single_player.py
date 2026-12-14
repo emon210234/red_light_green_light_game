@@ -35,7 +35,25 @@ def isVisible(landmarks, width, height):
     return True
 
 
+def should_quit(event):
+    """Esc or closing the window quits the game from any screen."""
+    return event.type == pygame.QUIT or (event.type == pygame.KEYDOWN and event.key == pygame.K_ESCAPE)
+
+
+def wait_for_key(key):
+    """Wait until `key` is pressed. Esc quits the game."""
+    while True:
+        for event in pygame.event.get():
+            if should_quit(event):
+                pygame.quit()
+                sys.exit()
+            if event.type == pygame.KEYDOWN and event.key == key:
+                return
+        pygame.time.wait(10)  # don't spin the CPU while waiting
+
+
 def win_game(screen, size, cap):
+    cap.release()
     pygame.mixer.music.load('assets/victory.mp3')
     pygame.mixer.music.play()
     image_path = 'assets/win.png'
@@ -44,25 +62,13 @@ def win_game(screen, size, cap):
     screen.blit(sequence_image, (0, 0))
     pygame.display.flip()
 
-    # Wait for 'q' key press to quit the game
-    quit_game = False
-    while not quit_game:
-        for event in pygame.event.get():
-            if event.type == pygame.KEYDOWN and event.key == pygame.K_q:
-                quit_game = True
+    # Wait for 'q' key press to go back to the menu
+    wait_for_key(pygame.K_q)
     pygame.mixer.music.stop()
-
-    if quit_game:    
-
-        cap.release()
-        pygame.quit()
-        sys.exit()
-    
-    else:
-        current_screen = "start"
 
 
 def lose_game(screen, size, cap):
+    cap.release()
     pygame.mixer.music.load('assets/game_over.mp3')
     pygame.mixer.music.play()
     for image_number in range(10, 16):
@@ -73,22 +79,9 @@ def lose_game(screen, size, cap):
         pygame.display.flip()
         time.sleep(0.3)  # Short delay between images
 
-    # Wait for 'q' key press to quit the game
-    quit_game = False
-    while not quit_game:
-        for event in pygame.event.get():
-            if event.type == pygame.KEYDOWN and event.key is pygame.K_q:
-                quit_game = True
+    # Wait for 'q' key press to go back to the menu
+    wait_for_key(pygame.K_q)
     pygame.mixer.music.stop()
-
-    if quit_game:    
-
-        cap.release()
-        pygame.quit()
-        sys.exit()
-    
-    else:
-        current_screen = "start"
 
 
 def calculate_pose_change(baseline_landmarks, current_landmarks):
@@ -130,36 +123,26 @@ def single_player_game(screen, size):
     green_light_image = pygame.image.load('assets/green_light.png').convert()
     red_light_image = pygame.image.load('assets/red_light.png').convert()
 
-    # Load game sounds (background, green light, red light)
-    background_sound = pygame.mixer.Sound('assets/background_sound.mp3')
+    # Load game sounds (green light, red light)
     green_light_sound = pygame.mixer.Sound('assets/green_light_sound.mp3')
     red_light_sound = pygame.mixer.Sound('assets/red_light_sound.mp3')
-    
+
     # Display game rules (slightly different from the multiplayer mode 
     # as you don't need to press the space bar when you reach the finish line)
     game_rule_image = pygame.transform.scale(game_rule_image, size)
     screen.blit(game_rule_image, (0, 0))
     pygame.display.update()
-    
+
     pygame.mixer.music.load('assets/background_sound.mp3')
     pygame.mixer.music.play()
-        
+
     # Game start logic: waiting for 's' key to start the game
-    start_game = False
     game_started = False  # flag to track if game logic has started
-    visibility_check_started = False
     visibility_timeout = 25  # seconds allowed for player to be visible
-    visibility_check_start_time = None # timer start for visibility check
-    
-    while not start_game:
-        # Event loop to wait for 's' key press to start the game
-        for event in pygame.event.get():
-            if event.type == pygame.KEYDOWN and event.key == pygame.K_s:
-                start_game = True
-                if not visibility_check_started:
-                    visibility_check_started = True
-                    visibility_check_start_time = time.time()
-                
+    wait_for_key(pygame.K_s)
+    visibility_check_started = True
+    visibility_check_start_time = time.time() # timer start for visibility check
+
     loading_image = pygame.transform.scale(loading_image, size)
     screen.blit(loading_image, (0, 0))
     pygame.display.flip()
@@ -242,32 +225,12 @@ def single_player_game(screen, size):
                 player_moved = calculate_pose_change(baseline_landmarks, curr_landmarks)
 
             if player_moved:
-                lose_game(screen, size, cap)
+                break  # win is False, so this ends in lose_game
 
             if is_green:
                 baseline_landmarks = None
                 player_moved = False
                 red_light_start = True
-
-            
-            for event in pygame.event.get():
-                if event.type == pygame.KEYDOWN and event.key == pygame.K_SPACE:
-                    win = True
-                    print("win in location 1")
-                    
-            if win:
-                break
-
-            for event in pygame.event.get():
-                '''
-                if not isgreen and event.type == pygame.KEYDOWN and event.key == pygame.K_SPACE:
-                    win = True
-                    print("win in location 2")
-                '''    
-                if event.type == pygame.KEYDOWN and event.key == pygame.K_q:
-                    cap.release()
-                    pygame.quit()
-                    sys.exit()
 
         # Draw pose landmarks on the frame for player's visualization
         if results.pose_landmarks:
@@ -306,12 +269,21 @@ def single_player_game(screen, size):
 
         pygame.display.flip()
 
-        # Event loop to check for game exit condition
+        # Read events once per frame so no key press is lost
         for event in pygame.event.get():
-            if event.type == pygame.KEYDOWN and event.key == pygame.K_q:
+            if should_quit(event):
                 cap.release()
                 pygame.quit()
                 sys.exit()
+            if event.type == pygame.KEYDOWN and event.key == pygame.K_q:
+                cap.release()
+                return  # back to the menu
+            # Space = the player has reached the finish line
+            if game_started and event.type == pygame.KEYDOWN and event.key == pygame.K_SPACE:
+                win = True
+
+        if win:
+            break
 
     if win:
         win_game(screen, size, cap)

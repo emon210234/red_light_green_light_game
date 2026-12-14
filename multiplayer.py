@@ -4,6 +4,8 @@ import time
 import cv2
 import numpy as np
 
+from single_player import should_quit, wait_for_key, win_game, lose_game
+
 def multiplayer_game(pygame, screen, size, sys):
 
     # Display game rule
@@ -16,13 +18,8 @@ def multiplayer_game(pygame, screen, size, sys):
     pygame.mixer.music.play()
         
     # Wait for 's' key press to start the game
-    start_game = False
-    while not start_game:
-        for event in pygame.event.get():
-            if event.type == pygame.KEYDOWN and event.key == pygame.K_s:
-                start_game = True
-                
-    
+    wait_for_key(pygame.K_s)
+
     loading_image = pygame.image.load('assets/loading_image.png').convert()
     loading_image = pygame.transform.scale(loading_image, size)
     screen.blit(loading_image, (0, 0))
@@ -53,14 +50,18 @@ def multiplayer_game(pygame, screen, size, sys):
     win = False
 
     prev = time.time()
-    prevDoll = prev
-    isgreen = True
+    is_green = False  # the first toggle turns the light green
+    ref = None  # grayscale frame taken when the light turns red
 
     time.sleep(5)
     pygame.mixer.music.stop()
 
     while cap.isOpened() and TIMER >=0:
         ret, frame = cap.read()
+        if not ret:
+            print("Failed to grab frame")
+            break
+
         frame_py = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
         frame_py = np.rot90(frame_py)
         frame_py = pygame.surfarray.make_surface(frame_py)
@@ -74,31 +75,41 @@ def multiplayer_game(pygame, screen, size, sys):
             prev = cur
             TIMER = TIMER-1
             print(TIMER)
-            if isgreen:
-                
+
+            if not is_green:
                 screen.blit(green_light_image, (0, 0))
                 print("green")
-                
                 # Play Squid-Game-Robot-Sound.mp3
                 pygame.mixer.music.load('assets/Squid-Game-Robot-Sound.mp3')
                 pygame.mixer.music.play()
-
-                isgreen = False
+                is_green = True
 
             else:
-                
                 screen.blit(red_light_image, (0, 0))
                 ref = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)
-                
                 # Stop playing Squid-Game-Robot-Sound.mp3
                 pygame.mixer.music.stop()
-
-                isgreen = True
+                is_green = False
 
             pygame.display.update()
-            
 
-        if isgreen: # when red light, check if player move
+        # Read events once per frame so no key press is lost
+        for event in pygame.event.get():
+            if should_quit(event):
+                cap.release()
+                pygame.quit()
+                sys.exit()
+            if event.type == pygame.KEYDOWN and event.key == pygame.K_q:
+                cap.release()
+                return  # back to the menu
+            # Space = a player has reached the finish line (only counts on green)
+            if is_green and event.type == pygame.KEYDOWN and event.key == pygame.K_SPACE:
+                win = True
+
+        if win:
+            break
+
+        if not is_green and ref is not None: # red light: check if a player moved
             gray = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)
             frameDelta = cv2.absdiff(ref, gray)
             thresh = cv2.threshold(frameDelta, 20, 255, cv2.THRESH_BINARY)[1]
@@ -106,70 +117,7 @@ def multiplayer_game(pygame, screen, size, sys):
             if change>maxMove:
                 break
 
-        else:
-            for event in pygame.event.get():
-                if event.type == pygame.KEYDOWN and event.key == pygame.K_SPACE:
-                    win = True
-                    print("win in location 1")
-                    
-            if win:
-                break
-
-        for event in pygame.event.get():
-            if event.type == pygame.KEYDOWN and event.key == pygame.K_q:
-                cap.release()
-                pygame.quit()
-                sys.exit()
-
-        
-    if win: # in winning case
-        pygame.mixer.music.load('assets/victory.mp3')
-        pygame.mixer.music.play()
-        image_path = f'assets/win.png'
-        sequence_image = pygame.image.load(image_path).convert()
-        sequence_image = pygame.transform.scale(sequence_image, size)
-        screen.blit(sequence_image, (0, 0))
-        pygame.display.flip()
-            
-        # Wait for 'q' key press to quit the game
-        quit_game = False
-        while not quit_game:
-            for event in pygame.event.get():
-                if event.type == pygame.KEYDOWN and event.key == pygame.K_q:
-                    quit_game = True
-        pygame.mixer.music.stop()
-
+    if win:
+        win_game(screen, size, cap)
     else:
-        pygame.mixer.music.load('assets/game_over.mp3')
-        pygame.mixer.music.play()
-        for image_number in range(10, 16):
-            image_path = f'assets/image_resource/Slide{image_number}.png'
-            sequence_image = pygame.image.load(image_path).convert()
-            sequence_image = pygame.transform.scale(sequence_image, size)
-            screen.blit(sequence_image, (0, 0))
-            pygame.display.flip()
-            
-            # Wait for a short duration between images (e.g., 2 seconds)
-            time.sleep(0.3)
-        # Wait for 'q' key press to quit the game
-        quit_game = False
-        while not quit_game:
-            for event in pygame.event.get():
-                if event.type == pygame.KEYDOWN and event.key == pygame.K_q:
-                    quit_game = True
-        pygame.mixer.music.stop()
-
-    if quit_game:    
-
-        cap.release()
-        pygame.quit()
-        sys.exit()
-    
-    else:
-        current_screen = "start"
-
-        
-
-
-
-
+        lose_game(screen, size, cap)
