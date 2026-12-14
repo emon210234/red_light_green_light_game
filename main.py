@@ -1,8 +1,13 @@
+import argparse
 import pygame
 import sys
 import single_player
 import multiplayer
 import time
+
+parser = argparse.ArgumentParser(description="Red Light, Green Light webcam game")
+parser.add_argument("--windowed", action="store_true", help="run in a 1280x720 window instead of fullscreen")
+args = parser.parse_args()
 
 # Initialize Pygame and mixer
 pygame.mixer.pre_init(44100, -16, 2, 32)
@@ -17,10 +22,14 @@ click_sound = pygame.mixer.Sound('assets/button_click_sound.wav')  # Load click 
 # Play background music
 pygame.mixer.music.play(-1)  # -1 for looping indefinitely
 
-# Set the size of the window to the current display size
-infoObject = pygame.display.Info()
-size = (infoObject.current_w, infoObject.current_h)
-screen = pygame.display.set_mode(size, pygame.FULLSCREEN)
+# Fullscreen at the current display size, or a 1280x720 window with --windowed
+if args.windowed:
+    size = (1280, 720)
+    screen = pygame.display.set_mode(size)
+else:
+    infoObject = pygame.display.Info()
+    size = (infoObject.current_w, infoObject.current_h)
+    screen = pygame.display.set_mode(size, pygame.FULLSCREEN)
 
 # Set the title of the window
 pygame.display.set_caption("Game Modes")
