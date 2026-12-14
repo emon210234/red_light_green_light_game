@@ -118,7 +118,7 @@ def single_player_game(screen, size):
     last_toggle = time.time() # timer to manage light toggle
     
     # Load game images (rules, loading, green light, red  light)
-    game_rule_image = pygame.image.load('assets/game_rules_single.png').convert()
+    game_rule_image = pygame.image.load('assets/game_rules.png').convert()
     loading_image = pygame.image.load('assets/loading_image.png').convert()
     green_light_image = pygame.image.load('assets/green_light.png').convert()
     red_light_image = pygame.image.load('assets/red_light.png').convert()
@@ -127,8 +127,7 @@ def single_player_game(screen, size):
     green_light_sound = pygame.mixer.Sound('assets/green_light_sound.mp3')
     red_light_sound = pygame.mixer.Sound('assets/red_light_sound.mp3')
 
-    # Display game rules (slightly different from the multiplayer mode 
-    # as you don't need to press the space bar when you reach the finish line)
+    # Display game rules (same as multiplayer: press Space when you reach the finish line)
     game_rule_image = pygame.transform.scale(game_rule_image, size)
     screen.blit(game_rule_image, (0, 0))
     pygame.display.update()
