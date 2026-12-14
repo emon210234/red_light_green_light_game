@@ -79,16 +79,15 @@ def multiplayer_game(pygame, screen, size, sys):
             if not is_green:
                 screen.blit(green_light_image, (0, 0))
                 print("green")
-                # Play Squid-Game-Robot-Sound.mp3
-                pygame.mixer.music.load('assets/Squid-Game-Robot-Sound.mp3')
+                pygame.mixer.music.load('assets/green_light.wav')
                 pygame.mixer.music.play()
                 is_green = True
 
             else:
                 screen.blit(red_light_image, (0, 0))
                 ref = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)
-                # Stop playing Squid-Game-Robot-Sound.mp3
-                pygame.mixer.music.stop()
+                pygame.mixer.music.load('assets/red_light.wav')
+                pygame.mixer.music.play()
                 is_green = False
 
             pygame.display.update()

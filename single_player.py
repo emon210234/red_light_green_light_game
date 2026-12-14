@@ -124,8 +124,8 @@ def single_player_game(screen, size):
     red_light_image = pygame.image.load('assets/red_light.png').convert()
 
     # Load game sounds (green light, red light)
-    green_light_sound = pygame.mixer.Sound('assets/green_light_sound.mp3')
-    red_light_sound = pygame.mixer.Sound('assets/red_light_sound.mp3')
+    green_light_sound = pygame.mixer.Sound('assets/green_light.wav')
+    red_light_sound = pygame.mixer.Sound('assets/red_light.wav')
 
     # Display game rules (same as multiplayer: press Space when you reach the finish line)
     game_rule_image = pygame.transform.scale(game_rule_image, size)
