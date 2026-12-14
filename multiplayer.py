@@ -2,27 +2,10 @@ import pygame
 import sys
 import time
 import cv2
-import os
 import numpy as np
-from pygame.locals import *
-
-import logging as log
-import datetime as dt
-from time import sleep
 
 def multiplayer_game(pygame, screen, size, sys):
 
-    #cascPath = "haarcascade_frontalface_default.xml"
-    #faceCascade = cv2.CascadeClassifier(cascPath)
-
-    # Load pre-trained human detection model (e.g., HOGDescriptor)
-    #hog = cv2.HOGDescriptor()
-    #hog.setSVMDetector(cv2.HOGDescriptor_getDefaultPeopleDetector())
-
-    #net = cv2.dnn.readNetFromTensorflow('opencv_face_detector.prototxt', 'opencv_face_detector.pbtxt')
-    #anterior = 0
-    
-    
     # Display game rule
     game_rule_image = pygame.image.load('assets/game_rules.png').convert()
     game_rule_image = pygame.transform.scale(game_rule_image, size)
@@ -77,63 +60,7 @@ def multiplayer_game(pygame, screen, size, sys):
     pygame.mixer.music.stop()
 
     while cap.isOpened() and TIMER >=0:
-        '''
-        for event in pygame.event.get():
-            if not isgreen and event.type == pygame.KEYDOWN and event.key == pygame.K_s:
-                win = True
-                print("win in location 3")
-        if win:
-            break        
-        '''
-        
         ret, frame = cap.read()
-        frame_hog = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
-        '''
-        faces = faceCascade.detectMultiScale(
-            frame_hog,
-            scaleFactor=1.1,
-            minNeighbors=5,
-            minSize=(30, 30),
-            flags=cv2.CASCADE_SCALE_IMAGE
-        )
-         # Draw a rectangle around the faces
-        for (x, y, w, h) in faces:
-            cv2.rectangle(frame, (x, y), (x+w, y+h), (0, 255, 0), 2)
-        '''
-
-        '''
-        #hog
-        # Detect humans in the frame
-        boxes, weights = hog.detectMultiScale(frame_hog, winStride=(8, 8))
-
-
-        # Draw bounding boxes around detected humans
-        for (x, y, w, h) in boxes:
-            cv2.rectangle(frame, (x, y), (x + w, y + h), (0, 255, 0), 2)
-        '''
-        '''
-        # Prepare input image for DNN face detection
-        blob = cv2.dnn.blobFromImage(frame, 1.0, (300, 300), [104, 117, 123], False, False)
-        net.setInput(blob)
-
-        # Perform face detection using DNN
-        faces = net.forward()
-
-        # Loop over the detected faces
-        for i in range(faces.shape[2]):
-            confidence = faces[0, 0, i, 2]
-            if confidence > 0.5:  # Adjust the confidence threshold as needed
-                # Get the coordinates of the bounding box
-                box = faces[0, 0, i, 3:7] * np.array([frame.shape[1], frame.shape[0], frame.shape[1], frame.shape[0]])
-                (x, y, x1, y1) = box.astype("int")
-
-                # Draw a rectangle around the face
-                cv2.rectangle(frame, (x, y), (x1, y1), (0, 255, 0), 2)
-
-        if anterior != faces.shape[2]:
-            anterior = faces.shape[2]
-            log.info("faces: " + str(faces.shape[2]) + " at " + str(dt.datetime.now()))
-        '''
         frame_py = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
         frame_py = np.rot90(frame_py)
         frame_py = pygame.surfarray.make_surface(frame_py)
@@ -144,21 +71,9 @@ def multiplayer_game(pygame, screen, size, sys):
         cur = time.time()
 
         if cur-prev >= 5:
-            
-            #screen.blit(frame, (0,0))
-
             prev = cur
             TIMER = TIMER-1
             print(TIMER)
-            '''
-            for event in pygame.event.get():
-                if not isgreen and event.type == pygame.KEYDOWN and event.key == pygame.K_SPACE:
-                    win = True
-                    print("win in location 4")
-                    break
-            if win:
-                break
-            '''
             if isgreen:
                 
                 screen.blit(green_light_image, (0, 0))
@@ -185,11 +100,9 @@ def multiplayer_game(pygame, screen, size, sys):
 
         if isgreen: # when red light, check if player move
             gray = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)
-            #gray = cv2.GaussianBlur(gray, (21, 21), 0)
             frameDelta = cv2.absdiff(ref, gray)
             thresh = cv2.threshold(frameDelta, 20, 255, cv2.THRESH_BINARY)[1]
             change = np.sum(thresh)
-            #print(change)
             if change>maxMove:
                 break
 
@@ -203,19 +116,10 @@ def multiplayer_game(pygame, screen, size, sys):
                 break
 
         for event in pygame.event.get():
-            '''
-            if not isgreen and event.type == pygame.KEYDOWN and event.key == pygame.K_SPACE:
-                win = True
-                print("win in location 2")
-            '''    
-
             if event.type == pygame.KEYDOWN and event.key == pygame.K_q:
                 cap.release()
                 pygame.quit()
                 sys.exit()
-
-        #if win:
-            #break
 
         
     if win: # in winning case
